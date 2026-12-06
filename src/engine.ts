@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import { COLS, ROWS, clipUrl, type Pack } from './pack';
+import { COLS, ROWS, clipUrl, isShot, type Pack } from './pack';
 
 /** Number of spectrum bands handed to the pad visualizer. */
 export const BANDS = 12;
@@ -18,9 +18,14 @@ export class Engine {
   private bins = new Float32Array(BANDS);
   private filter!: Tone.Filter;
   private delay!: Tone.FeedbackDelay;
+  /** What each row is meant to play once every queued change has landed. */
   private playing: (number | null)[] = ROWS.map(() => null);
+  /** What each row's players have actually been told to play. */
+  private sounding: (number | null)[] = ROWS.map(() => null);
+  private commitTimers: (number | undefined)[] = [];
   private t0: number | null = null;
   private busyUntil = 0;
+  private starting: Promise<void> | null = null;
   ready = false;
   /** How many of the pack's clips loaded. 0 means the audio files are not in the repo yet. */
   loaded = 0;
@@ -31,8 +36,12 @@ export class Engine {
   }
 
   /** Must be called from a tap: browsers only allow audio to start from a user gesture. */
-  async start(): Promise<void> {
-    if (this.ready) return;
+  start(): Promise<void> {
+    this.starting ??= this.load();
+    return this.starting;
+  }
+
+  private async load(): Promise<void> {
     await Tone.start();
     this.delay = new Tone.FeedbackDelay({ delayTime: (60 / this.pack.bpm) * 0.75, feedback: 0.35, wet: 0 }).toDestination();
     this.filter = new Tone.Filter({ type: 'lowpass', frequency: 18000, Q: 1 }).connect(this.delay);
@@ -49,6 +58,7 @@ export class Engine {
             try {
               const buffer = await Tone.ToneAudioBuffer.fromUrl(clipUrl(this.pack, r, c));
               this.loaded += 1;
+              if (isShot(r)) return new Tone.Player({ url: buffer, loop: false }).connect(this.channels[r]);
               const player = new Tone.Player({ url: buffer, loop: true }).connect(this.channels[r]);
               // Loop on an exact number of bars so encoder padding at the end of a file never adds a gap.
               const bars = Math.max(1, Math.round(buffer.duration / this.barDur));
@@ -62,6 +72,19 @@ export class Engine {
       ),
     );
     this.ready = true;
+  }
+
+  /** Silence everything and free the audio nodes. The engine cannot be used afterwards. */
+  dispose(): void {
+    this.ready = false;
+    this.commitTimers.forEach((id) => window.clearTimeout(id));
+    this.players.flat().forEach((p) => p?.dispose());
+    [...this.channels, ...this.analysers].forEach((n) => n.dispose());
+    this.filter?.dispose();
+    this.delay?.dispose();
+    this.players = [];
+    this.channels = [];
+    this.analysers = [];
   }
 
   /** Audio-clock time of the next bar line (or "now" if nothing is playing yet). */
@@ -91,19 +114,35 @@ export class Engine {
     return pos < 0 ? 0 : pos;
   }
 
-  /** Switch a row to clip `col` (or silence it with null) at audio time `at`. */
+  /**
+   * Switch a row to clip `col` (or silence it with null) at audio time `at`.
+   *
+   * The change is only handed to the audio clock just before `at`. Until then a later call for the
+   * same row simply replaces it, so tapping several pads in one bar can never leave a player with a
+   * start and a stop scheduled for the same instant.
+   */
   setRow(row: number, col: number | null, at: number): void {
-    const prev = this.playing[row];
-    if (prev !== null) this.players[row]?.[prev]?.stop(at);
-    if (col !== null) {
-      const player = this.players[row]?.[col];
-      if (player) {
-        const offset = (((at - (this.t0 ?? at)) % this.loopDur) + this.loopDur) % this.loopDur;
-        player.start(at, offset % (Number(player.loopEnd) || player.buffer.duration));
-      }
-    }
+    window.clearTimeout(this.commitTimers[row]);
     if (col === null) this.busyUntil = Math.max(this.busyUntil, at);
     this.playing[row] = col;
+    const commit = () => {
+      if (!this.ready) return;
+      const current = this.sounding[row];
+      if (current === col) return;
+      const when = Math.max(at, Tone.now() + 0.005);
+      if (current !== null) this.players[row]?.[current]?.stop(when);
+      if (col !== null) {
+        const player = this.players[row]?.[col];
+        if (player) {
+          const offset = (((when - (this.t0 ?? when)) % this.loopDur) + this.loopDur) % this.loopDur;
+          player.start(when, offset % (Number(player.loopEnd) || player.buffer.duration));
+        }
+      }
+      this.sounding[row] = col;
+    };
+    const wait = (at - Tone.now() - 0.08) * 1000;
+    if (wait <= 0) commit();
+    else this.commitTimers[row] = window.setTimeout(commit, wait);
   }
 
   /**
@@ -130,6 +169,31 @@ export class Engine {
       out[i] = Math.min(1, Math.max(0, (peak + 85) / 65));
     }
     return out;
+  }
+
+  /**
+   * Play a one-shot once, snapped forward to the next 16th note when a groove is running.
+   * Returns how long it will sound, in seconds from now, or 0 if that sound is not loaded.
+   */
+  fire(row: number, col: number): number {
+    const player = this.players[row]?.[col];
+    if (!player) return 0;
+    const now = Tone.now() + 0.01;
+    let at = now;
+    if (this.t0 !== null && this.playing.some((c) => c !== null)) {
+      const step = this.barDur / 16;
+      at = this.t0 + Math.ceil((now - this.t0) / step) * step;
+    }
+    player.stop(at);
+    player.start(at);
+    return at - Tone.now() + player.buffer.duration;
+  }
+
+  /** Cut off every one-shot that is still ringing. */
+  stopShots(): void {
+    this.players.forEach((row, r) => {
+      if (isShot(r)) row.forEach((p) => p?.stop());
+    });
   }
 
   setVolume(row: number, db: number): void {

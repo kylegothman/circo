@@ -1,0 +1,142 @@
+{
+ "house": {
+  "drums": [
+   "ESM_FGH_124_drum_stripped_loop_old_house.wav",
+   "OLIVER_124_drum_loop_house_mixready_90s_fidget.wav",
+   "OLIVER_124_drum_loop_house_full_energy.wav",
+   "PMAL_Full_drum_loops_124_feel_it.wav",
+   "RKU_ALEPH_RAVE_LOOP_DRUM_HOUSE_124BPM.wav",
+   "PM_HOUSE_Full_Drum_Loop_124_Push.wav"
+  ],
+  "tops": [
+   "PM_GB_124_Drums_Top_Loop_Hat_Shaker.wav",
+   "rth_drm124_lux_hats2.wav",
+   "rth_drm124_fade_hats2.wav",
+   "T_TSOTT2_124_hat_loop_cruizey.wav",
+   "rth_drm124_dribble_hats1.wav",
+   "rth_drm124_flood_hats2.wav"
+  ],
+  "bass": [
+   "ruh_bs124_tomb_Am.wav",
+   "gh_inspiration_124_uxd_bass_Am.wav",
+   "FF_CP_124_bass_loop_round_Amin.wav",
+   "gh_bass_124_get_Am.wav",
+   "FF_CP_124_kit_loop_retrowave_bass_Amin.wav",
+   "FF_RUKH_124_kit_loop_growing_bass_Amin.wav"
+  ],
+  "chords": [
+   "sequenced from dhc_cln_classic_Amin9.wav",
+   "sequenced from dhc_cln_clickyorgan_Amin7.wav",
+   "sequenced from SOUNDDOCTRINE_TJUE_keys_one_shot_organ_stabs_chord_gospel_Amin.wav",
+   "sequenced from FO4_AE_piano_chord_house_Amin.wav",
+   "sequenced from FF_OHT_piano_unit_Amin.wav",
+   "sequenced from T_TSSA_piano_oneshot_hardcore_Am.wav"
+  ],
+  "scenes_from": [
+   "A column 2",
+   "B column 2",
+   "C column 2",
+   "A column 3",
+   "C column 3",
+   "C column 4"
+  ]
+ },
+ "shots": {
+  "stabs": [
+   "PL_synth_prophet_stab_house_chord_Amin.wav",
+   "PL_synth_prophet_stab_house_chord_inversion_01_Amin.wav",
+   "PL_synth_prophet_stab_house_chord_inversion_02_Amin.wav",
+   "dhc_cln_palatial_Amin9.wav",
+   "dhc_grit_organ_Amin7.wav",
+   "FF_OHT_piano_unit_Amin.wav"
+  ],
+  "fx": [
+   "PL_fx_bubbles_transition_riser_sweep.wav",
+   "91V_MDUP_fx_riser_canopy_noise_sweep.wav",
+   "ff_rh_fx_one_shot_hectic.wav",
+   "ZEN_MFY_impact_fx_one_shot_crash.wav",
+   "DS_HT_vocal_phrase_female_rave_okey_dry_Amin.wav",
+   "DS_HT_vocal_phrase_female_body_techno_love_dry_Amin.wav"
+  ]
+ },
+ "candidates": {
+  "a": {
+   "drums": [
+    "OLIVER_124_drums_paris_house_stripped.wav",
+    "ESM_FGH_124_drum_stripped_loop_old_house.wav",
+    "PMAL_Full_drum_loops_124_feel_it.wav",
+    "PM_HOUSE_Full_Drum_Loop_124_Chains.wav"
+   ],
+   "tops": [
+    "dth_drm124_strawman_hat.wav",
+    "PM_GB_124_Drums_Top_Loop_Hat_Shaker.wav",
+    "T_TSOTT2_124_hat_loop_cruizey.wav",
+    "FL_MVP_Tick_Tock_Drum_Loop_Tops_Hats_Shakers_Blended_124.wav"
+   ],
+   "bass": [
+    "gh_bs124_subnasty_Am.wav",
+    "ruh_bs124_tomb_Am.wav",
+    "wch_bs124_straightup_A.wav",
+    "FF_RUKH_124_bass_loop_flowers_Amin.wav"
+   ],
+   "chords": [
+    "sequenced from PL_synth_prophet_stab_house_chord_Amin.wav, PL_synth_prophet_stab_house_chord_inversion_01_Amin.wav, PL_synth_prophet_stab_house_chord_inversion_02_Amin.wav",
+    "sequenced from dhc_cln_classic_Amin9.wav",
+    "sequenced from FO4_AE_piano_chord_house_Amin.wav",
+    "sequenced from T_TSSA_piano_oneshot_stomp_Am.wav"
+   ]
+  },
+  "b": {
+   "drums": [
+    "ESM_PPH_124_Drum_Loop_Dance_House_British_Strpd.wav",
+    "OLIVER_124_drum_loop_house_mixready_90s_fidget.wav",
+    "KSHMR_sok5_124_drum_full_pop_house_tight.wav",
+    "PM_HOUSE_Full_Drum_Loop_124_Funk.wav"
+   ],
+   "tops": [
+    "rth_drm124_marsh_hats1.wav",
+    "rth_drm124_lux_hats2.wav",
+    "rth_drm124_run_hats2.wav",
+    "rth_drm124_slave_hats2.wav"
+   ],
+   "bass": [
+    "gh_bs124_subnasty_Am.wav",
+    "gh_inspiration_124_uxd_bass_Am.wav",
+    "gh_inspiration_124_tll_bass_Am.wav",
+    "gh_bass_124_get_Am.wav"
+   ],
+   "chords": [
+    "sequenced from dhc_cln_classic_Amin9.wav",
+    "sequenced from dhc_cln_clickyorgan_Amin7.wav",
+    "sequenced from dhc_cln_gritter_Amin9.wav",
+    "sequenced from dhc_grit_shinola_Amin9.wav"
+   ]
+  },
+  "c": {
+   "drums": [
+    "BOB_SINCLAR_drum_loop_kick_house_boomy_124.wav",
+    "OLIVER_124_drum_loop_house_full_energy.wav",
+    "RKU_ALEPH_RAVE_LOOP_DRUM_HOUSE_124BPM.wav",
+    "PM_HOUSE_Full_Drum_Loop_124_Push.wav"
+   ],
+   "tops": [
+    "rth_drm124_slave_hats1.wav",
+    "rth_drm124_fade_hats2.wav",
+    "rth_drm124_dribble_hats1.wav",
+    "rth_drm124_flood_hats2.wav"
+   ],
+   "bass": [
+    "FF_RUKH_124_bass_loop_flowers_Amin.wav",
+    "FF_CP_124_bass_loop_round_Amin.wav",
+    "FF_CP_124_kit_loop_retrowave_bass_Amin.wav",
+    "FF_RUKH_124_kit_loop_growing_bass_Amin.wav"
+   ],
+   "chords": [
+    "sequenced from FF_OHT_piano_sons_Amin.wav",
+    "sequenced from SOUNDDOCTRINE_TJUE_keys_one_shot_organ_stabs_chord_gospel_Amin.wav",
+    "sequenced from FF_OHT_piano_unit_Amin.wav",
+    "sequenced from T_TSSA_piano_oneshot_hardcore_Am.wav"
+   ]
+  }
+ }
+}
