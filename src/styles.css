@@ -57,16 +57,16 @@ h1 { margin: 0; font-size: clamp(56px, 17vw, 84px); font-weight: 900; line-heigh
 /* Every pad state fits inside the same --pad square, so playing rings never touch their neighbours. */
 .pad { position: relative; width: var(--pad); height: var(--pad); border-radius: 50%; border: 3px solid var(--ink); background: transparent; }
 .pad.queued { border-style: dashed; animation: pulse 0.48s steps(2, jump-none) infinite; }
-.pad.on {
-  border: 3px solid var(--a1);
-  background:
-    radial-gradient(circle, var(--bg) 0 5px, transparent 5.5px),
-    radial-gradient(circle closest-side, var(--ink) 0 calc(100% - 10px), var(--bg) calc(100% - 9.5px) calc(100% - 7px), var(--ink) calc(100% - 6.5px) calc(100% - 4px), var(--bg) calc(100% - 3.5px));
-  box-shadow: inset 0 0 0 1px var(--bg), -3px 1px 0 -1px var(--a2);
-}
+.pad.on { border-color: transparent; }
+.viz { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; pointer-events: none; }
+.viz-a1 { fill: var(--a1); }
+.viz-a2 { fill: var(--a2); mix-blend-mode: screen; }
+.viz-disc { fill: var(--ink); }
+.viz-ring { fill: none; stroke: var(--bg); stroke-width: 2; }
+.viz-dot { fill: var(--bg); }
 .pad.leaving { opacity: 0.55; }
 .hand { position: absolute; inset: 0; animation: spin linear infinite; }
-.hand::after { content: ''; position: absolute; left: calc(50% - 2px); top: 14%; width: 4px; height: 36%; background: var(--bg); }
+.hand::after { content: ''; position: absolute; left: calc(50% - 2px); top: 17%; width: 4px; height: 33%; background: var(--bg); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: 0.3; } }
 

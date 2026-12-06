@@ -1,6 +1,9 @@
 import * as Tone from 'tone';
 import { COLS, ROWS, clipUrl, type Pack } from './pack';
 
+/** Number of spectrum bands handed to the pad visualizer. */
+export const BANDS = 12;
+
 /**
  * Loop playback. Every clip is the same number of bars at the same tempo, so
  * rows stay in sync as long as each one starts on a bar line with the right
@@ -11,6 +14,8 @@ export class Engine {
   readonly loopDur: number;
   private players: (Tone.Player | null)[][] = [];
   private channels: Tone.Channel[] = [];
+  private analysers: Tone.Analyser[] = [];
+  private bins = new Float32Array(BANDS);
   private filter!: Tone.Filter;
   private delay!: Tone.FeedbackDelay;
   private playing: (number | null)[] = ROWS.map(() => null);
@@ -32,6 +37,11 @@ export class Engine {
     this.delay = new Tone.FeedbackDelay({ delayTime: (60 / this.pack.bpm) * 0.75, feedback: 0.35, wet: 0 }).toDestination();
     this.filter = new Tone.Filter({ type: 'lowpass', frequency: 18000, Q: 1 }).connect(this.delay);
     this.channels = ROWS.map(() => new Tone.Channel({ volume: 0 }).connect(this.filter));
+    this.analysers = this.channels.map((ch) => {
+      const a = new Tone.Analyser({ type: 'fft', size: 64, smoothing: 0.75 });
+      ch.connect(a);
+      return a;
+    });
     this.players = await Promise.all(
       ROWS.map((_, r) =>
         Promise.all(
@@ -39,7 +49,11 @@ export class Engine {
             try {
               const buffer = await Tone.ToneAudioBuffer.fromUrl(clipUrl(this.pack, r, c));
               this.loaded += 1;
-              return new Tone.Player({ url: buffer, loop: true }).connect(this.channels[r]);
+              const player = new Tone.Player({ url: buffer, loop: true }).connect(this.channels[r]);
+              // Loop on an exact number of bars so encoder padding at the end of a file never adds a gap.
+              const bars = Math.max(1, Math.round(buffer.duration / this.barDur));
+              player.loopEnd = Math.min(buffer.duration, bars * this.barDur);
+              return player;
             } catch {
               return null;
             }
@@ -85,11 +99,37 @@ export class Engine {
       const player = this.players[row]?.[col];
       if (player) {
         const offset = (((at - (this.t0 ?? at)) % this.loopDur) + this.loopDur) % this.loopDur;
-        player.start(at, offset % player.buffer.duration);
+        player.start(at, offset % (Number(player.loopEnd) || player.buffer.duration));
       }
     }
     if (col === null) this.busyUntil = Math.max(this.busyUntil, at);
     this.playing[row] = col;
+  }
+
+  /**
+   * Spectrum of one row as BANDS values from 0 to 1, low frequencies first.
+   * With no audio loaded it returns a soft pulse on the beat so the pads still move.
+   * The returned array is reused between calls.
+   */
+  levels(row: number): Float32Array {
+    const out = this.bins;
+    if (this.loaded === 0 || !this.analysers[row]) {
+      const beat = (60 / this.pack.bpm);
+      const t = ((this.loopPosition() + row * 0.031) % beat) / beat;
+      const kick = Math.exp(-5 * t);
+      for (let i = 0; i < BANDS; i++) out[i] = kick * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + row * 2.3)));
+      return out;
+    }
+    const fft = this.analysers[row].getValue() as Float32Array;
+    // Log-spaced bands across the 32 FFT bins, mapped from roughly -85 dB..-20 dB to 0..1.
+    for (let i = 0; i < BANDS; i++) {
+      const lo = Math.floor(Math.pow(fft.length, i / BANDS));
+      const hi = Math.max(lo + 1, Math.floor(Math.pow(fft.length, (i + 1) / BANDS)));
+      let peak = -Infinity;
+      for (let b = lo; b < hi && b < fft.length; b++) peak = Math.max(peak, fft[b]);
+      out[i] = Math.min(1, Math.max(0, (peak + 85) / 65));
+    }
+    return out;
   }
 
   setVolume(row: number, db: number): void {

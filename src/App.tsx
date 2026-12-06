@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Engine } from './engine';
+import { BANDS, Engine } from './engine';
 import { LOGO_H, LOGO_TILE_D, LOGO_W } from './logoPath';
 import { COLS, EMPTY, HOUSE, ROWS, SCENES, decodeSelection, encodeSelection, scene, type Selection } from './pack';
 
@@ -23,6 +23,70 @@ function Logo({ size }: { size: number }) {
       <use href="#circo-tile" className="logo-a1" transform={`translate(${-k} ${k / 2})`} />
       <use href="#circo-tile" className="logo-a2" transform={`translate(${k} ${-k / 2})`} />
       <use href="#circo-tile" className="logo-ink" />
+    </svg>
+  );
+}
+
+const POINTS = BANDS * 2;
+
+/** Closed smooth blob through POINTS radii spaced evenly around the centre. */
+function blobPath(radii: number[], turn: number): string {
+  const pts = radii.map((r, i) => {
+    const a = (i / radii.length) * Math.PI * 2 + turn;
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  });
+  const mid = (p: number[], q: number[]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const n = pts.length;
+  const start = mid(pts[n - 1], pts[0]);
+  let d = `M${start[0].toFixed(1)} ${start[1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const m = mid(pts[i], pts[(i + 1) % n]);
+    d += `Q${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+
+/**
+ * The print-offset rings behind a playing pad, bent by that row's audio spectrum.
+ * Pink follows the spectrum clockwise from the top, cyan runs the other way, so the
+ * two inks pull apart on loud moments like a badly registered print.
+ */
+function PadViz({ engine, row }: { engine: Engine; row: number }) {
+  const pink = useRef<SVGPathElement>(null);
+  const cyan = useRef<SVGPathElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const smooth = new Float32Array(BANDS);
+    const tick = () => {
+      const levels = engine.levels(row);
+      for (let i = 0; i < BANDS; i++) smooth[i] += (levels[i] - smooth[i]) * (levels[i] > smooth[i] ? 0.6 : 0.18);
+      const a: number[] = [];
+      const b: number[] = [];
+      for (let i = 0; i < POINTS; i++) {
+        // Mirror the bands so the shape closes without a seam.
+        const band = i < BANDS ? i : POINTS - 1 - i;
+        a.push(43 + 13 * smooth[band]);
+        b.push(43 + 13 * smooth[BANDS - 1 - band]);
+      }
+      pink.current?.setAttribute('d', blobPath(a, -Math.PI / 2));
+      cyan.current?.setAttribute('d', blobPath(b, Math.PI / 3));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [engine, row]);
+
+  return (
+    <svg className="viz" viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle className="viz-a1" r="44" cx="-1.5" cy="0.8" />
+      <circle className="viz-a2" r="44" cx="1.5" cy="-0.8" />
+      <path ref={pink} className="viz-a1" />
+      <path ref={cyan} className="viz-a2" />
+      <circle className="viz-disc" r="41" />
+      <circle className="viz-ring" r="35" />
+      <circle className="viz-dot" r="4.5" />
     </svg>
   );
 }
@@ -165,6 +229,7 @@ export function App() {
                         aria-label={`${label}, ${SCENES[c]} clip${queued && !on ? ', queued' : ''}`}
                         onClick={() => pick(r, c)}
                       >
+                        {on && <PadViz engine={engine} row={r} />}
                         {on && (
                           <span
                             className="hand"
